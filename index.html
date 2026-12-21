@@ -73,6 +73,7 @@ h1{font-size:1.22em;font-weight:900;color:var(--or);margin:.35em 0 .4em}
 .g{color:var(--gr)}.r{color:var(--rd)}.b{color:var(--bl)}
 .rule{border-block:.16em solid var(--or);padding:.6em .4em;margin:.1em 0 2.55em;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;min-height:0}
 .rule .model{max-height:7.5em}
+.model:has(~ .quiz){max-height:7.4em}
 .rule .lines{font-size:1.08em;line-height:1.42}
 .rule .lg svg,.rule .ld svg{width:1.8em;height:1.8em;vertical-align:middle}
 .rows{display:grid;grid-template-columns:1fr 1fr;gap:.45em 1em;width:100%}
@@ -100,7 +101,8 @@ h1{font-size:1.22em;font-weight:900;color:var(--or);margin:.35em 0 .4em}
 .cell span{flex:1;text-align:center;white-space:nowrap}
 .cell.ok{background:#e4ffdc;border-color:#2f9e44}
 .cell.no{background:#eee;color:#999;border-color:#bbb}
-.roof{width:min(100%,30em);max-height:9.2em;overflow:visible}
+.roof{width:min(100%,30em);max-height:12.4em;overflow:visible;transition:max-height .35s}
+.roof:has(~ .quiz){max-height:7.8em}
 .side{stroke:#c26a3c;stroke-width:14;stroke-linecap:round;cursor:pointer}
 .side.w{stroke:#ffb703;animation:blink .8s infinite}
 .side.d{stroke:#2f9e44}
@@ -146,6 +148,10 @@ h1{font-size:1.22em;font-weight:900;color:var(--or);margin:.35em 0 .4em}
 @keyframes hop{40%{transform:translateY(-.7em)}}
 @keyframes blink{50%{stroke:#fff1a8}}
 @keyframes fly{0%{transform:translate(14em,-12em) rotate(-18deg) scale(.4)}}
+.hello{flex:1;margin:.3em 0 2.6em;border-radius:.9em;background:linear-gradient(#cfeafb,#eaf7ff 72%,#d4ecc4 72.3%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em}
+.hello .big{font-size:3.4em}
+.hello .flip svg{transform:scaleX(-1)}
+#bubble{pointer-events:auto;cursor:pointer}
 @media (max-aspect-ratio:1/1){
 #app{grid-template:22% minmax(0,1fr) auto/minmax(0,1fr);gap:.8vmin}
 #left{flex-direction:row-reverse;justify-content:flex-end;align-items:flex-end}
@@ -173,7 +179,7 @@ h1{font-size:1.22em;font-weight:900;color:var(--or);margin:.35em 0 .4em}
 </style></head>
 <body>
 <div id="app">
-  <aside id="left"><div id="bubble" aria-live="polite"><p id="sub"></p></div><div id="tch"><svg id="ustoz" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 600" role="img" aria-label="O‘qituvchi Nilufar opa">
+  <aside id="left"><div id="bubble" aria-live="polite" title="Bosilsa, gap o‘tkazib yuboriladi"><p id="sub"></p></div><div id="tch"><svg id="ustoz" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 600" role="img" aria-label="O‘qituvchi Nilufar opa">
 <defs>
 <linearGradient id="tSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0c7"/><stop offset="1" stop-color="#f8c6a2"/></linearGradient>
 <linearGradient id="tHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3f2a"/><stop offset="1" stop-color="#43241a"/></linearGradient>
@@ -247,7 +253,7 @@ h1{font-size:1.22em;font-weight:900;color:var(--or);margin:.35em 0 .4em}
     <button id="next" hidden>Keyingi ➜</button>
     <div id="pno">20</div>
   </main>
-  <nav id="nav"><button id="again" title="Ovozni takrorlash" aria-label="Ovozni takrorlash">🔊</button><div id="chips"></div><span id="stars">⭐ <b>0</b></span><button id="full" title="Butun ekran" aria-label="Butun ekran">⛶</button></nav>
+  <nav id="nav"><button id="again" title="Topshiriqni qayta eshitish" aria-label="Topshiriqni qayta eshitish">🔊</button><div id="chips"></div><span id="stars">⭐ <b>0</b></span><button id="full" title="Butun ekran" aria-label="Butun ekran">⛶</button></nav>
 </div>
 <div id="ghost" aria-hidden="true"><svg viewBox="0 0 60 70"><path d="M20 38 V12 a6 6 0 0 1 12 0 V32 l14 4 q8 3 7 11 l-3 15 H24 L9 46 q-3-6 3-8 z" fill="#fff" stroke="#1d3b78" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <canvas id="conf" aria-hidden="true"></canvas>
@@ -384,7 +390,7 @@ function clock() { // audio vaqti; brauzer ovozni bermasa, o'z soatimiz
 }
 function hush() { cur = null; au.pause(); }
 function say(id, cues = {}, mood) {
-  const v = VOICE[id]; hush(); lastSay = id;
+  const v = VOICE[id]; hush(); if (/^(e\d|q\d|r_|intro|end)/.test(id)) lastSay = id;   // 🔊 maqtov yoki maslahatni emas, topshiriqni qaytaradi
   $('#sub').innerHTML = v.w.map(w => `<span>${w[0]}</span>`).join(' ');
   if (mood) Teacher.mood(mood, v.d / 1000 + .3);
   const left = Object.keys(cues).sort((a, b) => v.c[a] - v.c[b]);
@@ -434,9 +440,10 @@ const praise = () => say('p' + (1 + Math.random() * 6 | 0), {}, 'happy');
 let ghostT = 0, ghostA = null;
 function noGhost() { clearTimeout(ghostT); ghostA?.cancel(); }
 function ghost(a, b, delay = 6500) { // bola uzoq qimirlamasa, qo'lcha qanday surishni ko'rsatadi
-  noGhost(); if (FAST) return; const g = gen, get = v => typeof v === 'function' ? v() : v;
+  noGhost(); if (FAST) return; let told = false; const g = gen, get = v => typeof v === 'function' ? v() : v;
   ghostT = setTimeout(function go() {
     const A = get(a), B = get(b); if (g !== gen || !A?.isConnected || !B?.isConnected) return;
+    if (cur) return ghostT = setTimeout(go, 1500); if (!told) { told = true; say('idle'); }   // gap tugashini kutadi
     const [x, y] = mid(A), [u, v] = mid(B), T = (p, q, s = 1) => `translate(${p - 18}px,${q - 6}px) scale(${s})`;
     ghostA = $('#ghost').animate([{ opacity: 0, transform: T(x, y, 1.3) }, { opacity: 1, transform: T(x, y), offset: .2 }, { opacity: 1, transform: T(u, v), offset: .8 }, { opacity: 0, transform: T(u, v, 1.2) }], { duration: 2300, easing: 'ease-in-out' });
     ghostT = setTimeout(go, 8000);
@@ -451,7 +458,7 @@ function draggable(t, slots, find, drop, tap) {
   t.tabIndex = 0;
   const home = () => { t.classList.remove('drag'); t.style.transition = 'transform .3s'; t.style.transform = ''; setTimeout(() => t.style.transition = '', 320); };
   t.onpointerdown = e => {
-    if (t.classList.contains('used')) return; e.preventDefault(); noGhost(); t.setPointerCapture(e.pointerId); fx.pop();
+    if (t.classList.contains('used') || e.button || t.onpointermove) return; e.preventDefault(); noGhost(); t.setPointerCapture(e.pointerId); fx.pop();
     const x0 = e.clientX, y0 = e.clientY; let moved = false;
     t.onpointermove = m => {
       const dx = m.clientX - x0, dy = m.clientY - y0; if (!moved && Math.hypot(dx, dy) < 7) return;
@@ -484,7 +491,7 @@ function place({ tiles, slots, check, ok, bad, fill, demo }) {
     }
     const tap = t => { const o = open(); if (o.length === 1) return put(t, o[0]); const same = sel === t; unsel(); if (!same) { sel = t; t.classList.add('sel'); } };
     tiles.forEach(t => draggable(t, slots, (x, y) => nearest(open(), x, y), put, tap));
-    slots.forEach(s => s.onclick = () => { if (sel) put(sel, s); });
+    slots.forEach(s => { s.tabIndex = 0; s.onclick = () => { if (sel) put(sel, s); }; });
     if (demo) ghost(demo[0], demo[1]);
   });
 }
@@ -558,7 +565,7 @@ function Model(tens, a, b) {
     drag: onBad => P(done => { // qizil nuqtalarni surish
       dz.style.opacity = 1; dz.classList.add('pulse'); ghost(q('ua')[0], dz, 3500);
       ga.onpointerdown = e => {
-        e.preventDefault(); noGhost(); ga.setPointerCapture(e.pointerId); fx.pop(); const k = s.viewBox.baseVal.width / s.getBoundingClientRect().width, x = e.clientX, y = e.clientY; let dx = 0, dy = 0;
+        if (e.button || ga.onpointermove) return; e.preventDefault(); noGhost(); ga.setPointerCapture(e.pointerId); fx.pop(); const k = s.viewBox.baseVal.width / s.getBoundingClientRect().width, x = e.clientX, y = e.clientY; let dx = 0, dy = 0;
         ga.onpointermove = m => { dx = (m.clientX - x) * k; dy = (m.clientY - y) * k; set(ga, { transform: `translate(${dx} ${dy})` }); };
         ga.onpointerup = ga.onpointercancel = () => {
           ga.onpointermove = ga.onpointerup = ga.onpointercancel = null; const tapped = Math.hypot(dx, dy) < 9;
@@ -609,8 +616,8 @@ const SC = {
     await place({ tiles: [one], slots: [nine], check: () => true, fill: () => nine.append(el(`<div class="st pop">${stickS}</div>`)), demo: [one, nine] });
     one.style.display = 'none'; let nb;
     await say('e1_tie', { c: () => again(sticks(), 60, hop), r: () => { fx.whoosh(); nine.style.border = 0; nine.className = 'nine'; nine.innerHTML = ''; nb = el(`<div class="bd pop">${bundleS}</div>`); nine.append(nb); } }, 'happy');
-    const all = [...bds, nb]; all.forEach(b => { b.classList.remove('pop'); b.classList.add('tap', 'pulse'); }); say('e1_cnt', {}, 'ask'); let n = 0;
-    await P(done => all.forEach(b => b.onclick = () => { b.onclick = null; b.classList.remove('pulse'); const k = ++n; fx.pop(); b.append(el(`<span class="cnt pop">${k * 10}</span>`)); say('n' + k * 10).then(() => k === 4 && done()); }));
+    const all = [...bds, nb]; all.forEach(b => { b.classList.remove('pop'); b.classList.add('tap', 'pulse'); b.tabIndex = 0; }); say('e1_cnt', {}, 'ask'); let n = 0;
+    await P(done => all.forEach(b => b.onclick = () => { b.onclick = null; b.classList.remove('pulse'); const k = ++n; fx.pop(); b.tabIndex = -1; b.append(el(`<span class="cnt pop">${k * 10}</span>`)); say('n' + k * 10).then(() => k === 4 && done()); }));
     await say('e1_end', { e: () => { $('.e', sum).classList.add('on'); confetti(50); } }, 'happy');
   },
   async r() {
@@ -677,7 +684,7 @@ const SC = {
     await say('e6_end', { w: () => { w.append(el(`<div class="bird fly">${stork('marabu')}</div>`)); confetti(); fx.win(); } }, 'happy');
   },
   async 7() {
-    const w = card(7, 'peach', 'write', 'D', 'Laylaklar uyning tomiga in qurishdi. Tom to‘g‘ri to‘rtburchak shaklida. Uning <span class="kw">eni 13 metr</span>, <span class="kw">uzunligi esa enidan 7 metr katta</span>. Tomning perimetrini toping.');
+    const w = card(7, 'peach', 'write', 'D', 'Laylaklar uyning tomiga in qurishdi. Tom to‘g‘ri to‘rtburchak shaklida. Uning <span class="kw">eni 13&nbsp;metr</span>, <span class="kw">uzunligi esa enidan 7&nbsp;metr katta</span>. Tomning perimetrini toping.');
     const X = 130, Y = 50, XX = 530, YY = 250, pt = [[X, YY], [X, Y], [XX, Y], [XX, YY], [X, YY]];
     const s = el(`<svg class="roof" viewBox="0 0 660 300" font-family="Nunito" font-weight="900" text-anchor="middle"><rect x="${X}" y="${Y}" width="400" height="200" fill="#e58a5f"/><g stroke="#cf6f44" stroke-width="3">${[90, 130, 170, 210].map(y => `<path d="M${X} ${y} H${XX}"/>`).join('')}${Array.from({ length: 9 }, (_, i) => `<path d="M${X + 40 + i * 40} ${Y} V${YY}"/>`).join('')}</g><ellipse cx="330" cy="150" rx="62" ry="32" fill="#8a5a33"/><ellipse cx="330" cy="143" rx="46" ry="20" fill="#5e3b20"/><g fill="#fffdf4"><ellipse cx="315" cy="142" rx="10" ry="13"/><ellipse cx="333" cy="139" rx="10" ry="13"/><ellipse cx="350" cy="143" rx="10" ry="13"/></g>${[0, 1, 2, 3].map(i => `<path class="side" fill="none" d="M${pt[i]} L${pt[i + 1]}"/>`).join('')}${[0, 1, 2, 3].map(i => `<path class="edge" fill="none" stroke="#000" stroke-opacity="0" stroke-width="60" d="M${pt[i]} L${pt[i + 1]}"/>`).join('')}<g pointer-events="none" font-size="30" fill="#1f3f8f"><text x="62" y="160">13 m</text><text x="596" y="160">13 m</text><text class="lx" x="330" y="32">?</text><text class="lx" x="330" y="292">?</text></g><g class="wk" transform="translate(${X - 34} ${YY - 74})" pointer-events="none"><svg width="70" height="78" viewBox="0 0 200 220">${stork().replace(/<\/?svg[^>]*>/g, '')}</svg></g></svg>`), Sd = $$('.side', s), wk = $('.wk', s);
     $$('.edge', s).forEach((h, i) => h.onclick = () => Sd[i].onclick?.());
@@ -687,7 +694,7 @@ const SC = {
     for (let i = 0; i < 4; i++) {
       Sd[i].classList.add('w'); await pick(Sd.slice(i), b => b === Sd[i], () => say('h7t')); Sd[i].classList.replace('w', 'd');
       L.insertAdjacentHTML('beforeend', `<span class="pop" style="display:inline-block;white-space:pre">${i ? ' + ' : ''}${i % 2 ? 20 : 13}</span>`);
-      await tween(900, k => { const x = pt[i][0] + (pt[i + 1][0] - pt[i][0]) * k, y = pt[i][1] + (pt[i + 1][1] - pt[i][1]) * k; wk.setAttribute('transform', `translate(${x - 34} ${y - 74 - Math.abs(Math.sin(k * 12)) * 7})`); });
+      await tween(900, k => { const x = pt[i][0] + (pt[i + 1][0] - pt[i][0]) * k, y = pt[i][1] + (pt[i + 1][1] - pt[i][1]) * k; const o = i === 1; wk.setAttribute('transform', `translate(${x + (o ? 34 : -34)} ${y - 74 - Math.abs(Math.sin(k * 12)) * 7}) scale(${o ? -1 : 1} 1)`); });
     }
     L.remove(); say('e7_q2', {}, 'happy'); await quiz(w, '13 + 20 + 13 + 20', 66, [66, 33, 56, 46], ['h7b']); confetti(); await say('e7_end', {}, 'happy');
   },
@@ -708,9 +715,9 @@ const SC = {
         setTimeout(() => { [s, m].forEach(z => { delete z.dataset.full; clear(z); }); if (++miss > 1) { const a = T.find(q => !q.classList.contains('used') && !tOf(68 - q.dataset.v).classList.contains('used')); if (a) [a, tOf(68 - a.dataset.v)].forEach(q => q.classList.add('show')); } }, FAST ? 0 : 900);
       };
       T.forEach(t => draggable(t, S, (x, y) => nearest(S.filter(free), x, y), put, t => { const same = sel === t; un(); if (!same) { sel = t; t.classList.add('sel'); } }));
-      S.forEach(s => s.onclick = () => { if (sel && free(s)) put(sel, s); else if (!free(s) && !s.dataset.full) { fx.pop(); clear(s); } }); ghost(T[0], S[0]);
+      S.forEach(s => { s.tabIndex = 0; s.onclick = () => { if (sel && free(s)) put(sel, s); else if (!free(s) && !s.dataset.full) { fx.pop(); clear(s); } }; }); ghost(T[0], S[0]);
     });
-    confetti(); fx.win(); await say('e8_end', {}, 'happy');
+    $('.hpick', box).remove(); confetti(); fx.win(); await say('e8_end', {}, 'happy');
   },
   async 9() {
     const w = card(9, 'home', 'home', '', 'Komil laylaklarning qanday in qurayotganini kuzatdi. U <span class="kw">46 ta yo‘g‘on</span> va <span class="kw">ulardan 4 ta ko‘p ingichka</span> shoxlarni sanadi. Laylaklar jami nechta shox olib kelishgan?');
@@ -735,7 +742,7 @@ const KEYS = ['1', 'r', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'end'], NA
 const total = () => Object.values(score).reduce((a, b) => a + b, 0);
 function chips() { $$('#chips button').forEach((b, i) => { b.className = (KEYS[i] === place_ ? 'cur ' : '') + (KEYS[i] in score ? 'done' : ''); }); $('#stars b').textContent = total(); $('#chips .cur')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 async function go(k) {
-  gen++; hush(); noGhost(); place_ = k; errs = 0; stage.innerHTML = ''; $('#next').hidden = true; const rt = KEYS.indexOf(k) > 4;
+  gen++; hush(); noGhost(); place_ = k; errs = 0; nag = 0; lastSay = null; stage.innerHTML = ''; $('#next').hidden = true; const rt = KEYS.indexOf(k) > 4;
   $('#hd').className = $('#pno').className = rt ? 'r' : ''; $('#page').classList.toggle('rt', rt); $('#pno').textContent = rt ? 21 : 20; Teacher.mood('idle', 0); chips();
   await SC[k](); // eng yaxshi natija saqlanadi: xatosiz 3 yulduz, 1–3 xato 2 yulduz, undan ko'p 1 yulduz
   score[k] = Math.max(score[k] || 0, k === 'r' || k === 'end' ? 0 : errs === 0 ? 3 : errs < 4 ? 2 : 1); chips(); if (k !== 'end') $('#next').hidden = false;
@@ -751,8 +758,15 @@ function size() {
 }
 addEventListener('resize', size); size(); document.fonts?.ready.then(size);
 Teacher.init($('#ustoz'), lip);
+$('#bubble').onclick = hush;   // bulutchani bosish — gapni o'tkazib yuborish
+stage.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.slot,.bd')) { e.preventDefault(); e.target.click(); } });
+/* bola 20 soniya jim qolsa, topshiriq qaytariladi (har topshiriqda ko'pi bilan 2 marta) */
+let act = 0, nag = 0; ['pointermove', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => act = now(), true));
+setInterval(() => { if (cur) act = now(); else if (!FAST && place_ && place_ !== 'end' && $('#next').hidden && nag < 2 && lastSay && now() - act > 20000) { nag++; act = now(); say(lastSay); } }, 1000);
 $('#go').onclick = async () => {
+  if (place_) return;
   const A = window.AudioContext || window.webkitAudioContext; if (A && !AC) AC = new A();
-  $('#start').classList.add('off'); gen++; place_ = '1'; chips(); await say('intro', { t: () => point($('h1'), 3) }, 'happy'); go('1');
+  $('#start').classList.add('off'); gen++; place_ = '1'; chips(); stage.append(el(`<div class="hello"><div class="row"><div class="bird fly">${stork()}</div><div class="bird fly flip">${stork('qora')}</div></div><div class="big">31 + 9 = <span class="slot">?</span></div></div>`));
+  await say('intro', { t: () => point($('h1'), 3) }, 'happy'); go('1');
 };
 </script></body></html>
