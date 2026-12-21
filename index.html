@@ -443,7 +443,7 @@ function ghost(a, b, delay = 6500) { // bola uzoq qimirlamasa, qo'lcha qanday su
   noGhost(); if (FAST) return; let told = false; const g = gen, get = v => typeof v === 'function' ? v() : v;
   ghostT = setTimeout(function go() {
     const A = get(a), B = get(b); if (g !== gen || !A?.isConnected || !B?.isConnected) return;
-    if (cur) return ghostT = setTimeout(go, 1500); if (!told) { told = true; say('idle'); }   // gap tugashini kutadi
+    if (cur || now() - act < 5000) return ghostT = setTimeout(go, 1000); if (!told) { told = true; say('idle'); }   // gap tugab, bola 5 soniya qimirlamay turganda
     const [x, y] = mid(A), [u, v] = mid(B), T = (p, q, s = 1) => `translate(${p - 18}px,${q - 6}px) scale(${s})`;
     ghostA = $('#ghost').animate([{ opacity: 0, transform: T(x, y, 1.3) }, { opacity: 1, transform: T(x, y), offset: .2 }, { opacity: 1, transform: T(u, v), offset: .8 }, { opacity: 0, transform: T(u, v, 1.2) }], { duration: 2300, easing: 'ease-in-out' });
     ghostT = setTimeout(go, 8000);
